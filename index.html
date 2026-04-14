@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TapShare</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #13131a;
+  --surface2: #1c1c28;
+  --accent: #6c63ff;
+  --accent2: #ff6584;
+  --text: #f0f0ff;
+  --text-muted: #8888aa;
+  --border: #2a2a40;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Cairo', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px 16px;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(ellipse at 30% 20%, rgba(108,99,255,0.08) 0%, transparent 50%),
+              radial-gradient(ellipse at 70% 80%, rgba(255,101,132,0.06) 0%, transparent 50%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.container {
+  max-width: 440px;
+  width: 100%;
+  position: relative;
+  z-index: 1;
+}
+
+/* Header */
+.header {
+  text-align: center;
+  margin-bottom: 32px;
+}
+
+.logo {
+  font-size: 2rem;
+  font-weight: 900;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  letter-spacing: -1px;
+}
+
+.subtitle {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  margin-top: 4px;
+}
+
+/* Card */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 24px;
+  margin-bottom: 16px;
+}
+
+.card-title {
+  font-size: 1rem;
+  font-weight: 700;
+  margin-bottom: 16px;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Inputs */
+.input-group {
+  margin-bottom: 14px;
+}
+
+label {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+input {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 16px;
+  color: var(--text);
+  font-family: 'Cairo', sans-serif;
+  font-size: 1rem;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(108,99,255,0.15);
+}
+
+/* Buttons */
+.btn {
+  width: 100%;
+  padding: 14px;
+  border-radius: 14px;
+  border: none;
+  font-family: 'Cairo', sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent), #9b8fff);
+  color: white;
+  margin-bottom: 10px;
+}
+
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(108,99,255,0.4); }
+.btn-primary:active { transform: translateY(0); }
+
+.btn-nfc {
+  background: linear-gradient(135deg, #ff6584, #ff9a8b);
+  color: white;
+}
+
+.btn-nfc:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(255,101,132,0.4); }
+.btn-nfc:active { transform: translateY(0); }
+
+.btn-nfc:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* QR Section */
+.qr-section {
+  display: none;
+  text-align: center;
+}
+
+.qr-section.show { display: block; }
+
+#qrcode {
+  display: inline-block;
+  background: white;
+  padding: 16px;
+  border-radius: 16px;
+  margin: 16px 0;
+}
+
+.qr-hint {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+/* NFC Status */
+.nfc-status {
+  display: none;
+  text-align: center;
+  padding: 20px;
+}
+
+.nfc-status.show { display: block; }
+
+.nfc-ring {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  border: 3px solid var(--accent2);
+  margin: 0 auto 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255,101,132,0.4); }
+  50% { transform: scale(1.05); box-shadow: 0 0 0 12px rgba(255,101,132,0); }
+}
+
+.nfc-text {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+/* Received Card */
+.received-card {
+  display: none;
+  background: linear-gradient(135deg, rgba(108,99,255,0.1), rgba(255,101,132,0.1));
+  border: 1px solid rgba(108,99,255,0.3);
+  border-radius: 20px;
+  padding: 24px;
+  text-align: center;
+  margin-bottom: 16px;
+}
+
+.received-card.show { display: block; }
+
+.received-name {
+  font-size: 1.5rem;
+  font-weight: 900;
+  margin-bottom: 6px;
+}
+
+.received-phone {
+  font-size: 1.1rem;
+  color: var(--text-muted);
+  margin-bottom: 20px;
+  direction: ltr;
+}
+
+.btn-save {
+  background: linear-gradient(135deg, #43e97b, #38f9d7);
+  color: #0a0a0f;
+  font-weight: 900;
+}
+
+.btn-save:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(67,233,123,0.4); }
+
+/* Divider */
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.divider::before, .divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(100px);
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 20px;
+  font-size: 0.9rem;
+  transition: transform 0.3s;
+  z-index: 100;
+  white-space: nowrap;
+}
+
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+/* NFC not supported */
+.badge {
+  display: inline-block;
+  background: rgba(255,101,132,0.15);
+  color: var(--accent2);
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-size: 0.75rem;
+  margin-right: 8px;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="logo">⚡ TapShare</div>
+    <div class="subtitle">شارك بياناتك في ثانية</div>
+  </div>
+
+  <!-- Received Contact (يظهر لو جه من QR أو NFC) -->
+  <div class="received-card" id="receivedCard">
+    <div style="font-size:2rem; margin-bottom:12px;">👤</div>
+    <div class="received-name" id="receivedName"></div>
+    <div class="received-phone" id="receivedPhone"></div>
+    <button class="btn btn-save" onclick="saveContact()">💾 حفظ في جهات الاتصال</button>
+  </div>
+
+  <!-- Form Card -->
+  <div class="card">
+    <div class="card-title">📋 بياناتك</div>
+
+    <div class="input-group">
+      <label>الاسم</label>
+      <input type="text" id="nameInput" placeholder="محمد أحمد" />
+    </div>
+
+    <div class="input-group">
+      <label>رقم التلفون</label>
+      <input type="tel" id="phoneInput" placeholder="01xxxxxxxxx" />
+    </div>
+
+    <!-- QR Button -->
+    <button class="btn btn-primary" onclick="generateQR()">
+      📱 اعمل QR Code
+    </button>
+
+    <div class="divider">أو</div>
+
+    <!-- NFC Button -->
+    <button class="btn btn-nfc" id="nfcBtn" onclick="startNFC()">
+      📡 شارك عبر NFC
+    </button>
+
+  </div>
+
+  <!-- QR Result -->
+  <div class="card qr-section" id="qrSection">
+    <div class="card-title">📱 QR Code جاهز</div>
+    <div id="qrcode"></div>
+    <div class="qr-hint">خلي التاني يسكن الـ QR بكاميرا الموبايل<br>هيفتح الصفحة وبياناتك جاهزة عنده</div>
+  </div>
+
+  <!-- NFC Status -->
+  <div class="card nfc-status" id="nfcStatus">
+    <div class="nfc-ring">📡</div>
+    <div class="nfc-text" id="nfcText">قرّب الموبايلين من بعض...</div>
+  </div>
+
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== Check URL params (لما حد يسكن QR أو يستقبل NFC) =====
+window.addEventListener('load', () => {
+  const params = new URLSearchParams(window.location.search);
+  const name = params.get('n');
+  const phone = params.get('p');
+
+  if (name && phone) {
+    showReceivedContact(decodeURIComponent(name), decodeURIComponent(phone));
+  }
+
+  // Check NFC support
+  if (!('NDEFReader' in window)) {
+    const nfcBtn = document.getElementById('nfcBtn');
+    nfcBtn.disabled = true;
+    nfcBtn.innerHTML = '📡 NFC <span class="badge">مش متاح على متصفحك</span>';
+  }
+});
+
+// ===== Generate QR =====
+function generateQR() {
+  const name = document.getElementById('nameInput').value.trim();
+  const phone = document.getElementById('phoneInput').value.trim();
+
+  if (!name || !phone) {
+    showToast('⚠️ ادخل اسمك ورقمك الأول');
+    return;
+  }
+
+  const url = `${window.location.origin}${window.location.pathname}?n=${encodeURIComponent(name)}&p=${encodeURIComponent(phone)}`;
+
+  const qrSection = document.getElementById('qrSection');
+  const qrDiv = document.getElementById('qrcode');
+  qrDiv.innerHTML = '';
+
+  new QRCode(qrDiv, {
+    text: url,
+    width: 200,
+    height: 200,
+    colorDark: '#000000',
+    colorLight: '#ffffff',
+    correctLevel: QRCode.CorrectLevel.H
+  });
+
+  qrSection.classList.add('show');
+  qrSection.scrollIntoView({ behavior: 'smooth' });
+}
+
+// ===== NFC Share =====
+async function startNFC() {
+  const name = document.getElementById('nameInput').value.trim();
+  const phone = document.getElementById('phoneInput').value.trim();
+
+  if (!name || !phone) {
+    showToast('⚠️ ادخل اسمك ورقمك الأول');
+    return;
+  }
+
+  const nfcStatus = document.getElementById('nfcStatus');
+  const nfcText = document.getElementById('nfcText');
+
+  try {
+    const ndef = new NDEFReader();
+    const url = `${window.location.origin}${window.location.pathname}?n=${encodeURIComponent(name)}&p=${encodeURIComponent(phone)}`;
+
+    nfcStatus.classList.add('show');
+
+    // اكتب على الـ NFC
+    await ndef.write({ records: [{ recordType: "url", data: url }] });
+
+    nfcText.textContent = '✅ NFC جاهز — قرّب الموبايل التاني!';
+    showToast('✅ تم الكتابة على NFC');
+
+    // استقبل من الموبايل التاني
+    await ndef.scan();
+    ndef.addEventListener("reading", ({ message }) => {
+      for (const record of message.records) {
+        if (record.recordType === "url") {
+          const decoder = new TextDecoder();
+          const receivedUrl = decoder.decode(record.data);
+          const params = new URL(receivedUrl).searchParams;
+          const rName = params.get('n');
+          const rPhone = params.get('p');
+          if (rName && rPhone) {
+            nfcStatus.classList.remove('show');
+            showReceivedContact(decodeURIComponent(rName), decodeURIComponent(rPhone));
+          }
+        }
+      }
+    });
+
+  } catch (err) {
+    nfcStatus.classList.remove('show');
+    if (err.name === 'NotAllowedError') {
+      showToast('❌ محتاج إذن NFC');
+    } else {
+      showToast('❌ NFC مش شغال: ' + err.message);
+    }
+  }
+}
+
+// ===== Show Received Contact =====
+function showReceivedContact(name, phone) {
+  document.getElementById('receivedName').textContent = name;
+  document.getElementById('receivedPhone').textContent = phone;
+  document.getElementById('receivedCard').classList.add('show');
+  document.getElementById('receivedCard').scrollIntoView({ behavior: 'smooth' });
+}
+
+// ===== Save Contact (vCard) =====
+function saveContact() {
+  const name = document.getElementById('receivedName').textContent;
+  const phone = document.getElementById('receivedPhone').textContent;
+
+  const vcard = `BEGIN:VCARD\nVERSION:3.0\nFN:${name}\nTEL:${phone}\nEND:VCARD`;
+  const blob = new Blob([vcard], { type: 'text/vcard' });
+  const url = URL.createObjectURL(blob);
+
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${name}.vcf`;
+  a.click();
+
+  URL.revokeObjectURL(url);
+  showToast('✅ تم تحميل جهة الاتصال');
+}
+
+// ===== Toast =====
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 3000);
+}
+</script>
+</body>
+</html>
